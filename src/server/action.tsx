@@ -1,8 +1,9 @@
 import { action, redirect } from "@solidjs/router";
-import { encrypt } from "~/common/crypto";
-import { db } from "~/db/index";
-import { pastes } from "~/db/schema";
+import { and, desc, eq, gt, isNull, or } from "drizzle-orm";
 import { customAlphabet } from "nanoid";
+import { encrypt, decrypt } from "~/common/crypto";
+import { db } from "~/db";
+import { pastes } from "~/db/schema";
 
 const nanoid = customAlphabet("abcdefghijklmnopqrstuvwxyz0123456789", 10);
 
@@ -61,3 +62,70 @@ export const newPaste = action(async (formData: FormData) => {
 
   return redirect(`/pastes/${id}`);
 }, "newPaste");
+
+export async function getNonExpiredPastes() {
+  "use server";
+
+  const now = new Date();
+  const result = await db
+    .select({
+      id: pastes.id,
+      createdAt: pastes.createdAt,
+      expiresAt: pastes.expiresAt,
+      burnAfterRead: pastes.burnAfterRead,
+    })
+    .from(pastes)
+    .where(
+      and(
+        isNull(pastes.deletedAt),
+        or(isNull(pastes.expiresAt), gt(pastes.expiresAt, now)),
+      ),
+    )
+    .orderBy(desc(pastes.createdAt))
+    .limit(50);
+
+  return result;
+}
+
+export async function getPasteById(id: string) {
+  "use server";
+
+  const now = new Date();
+  const result = await db
+    .select({
+      encryptedContent: pastes.encryptedContent,
+      iv: pastes.iv,
+      authTag: pastes.authTag,
+      burnAfterRead: pastes.burnAfterRead,
+      expiresAt: pastes.expiresAt,
+      createdAt: pastes.createdAt,
+    })
+    .from(pastes)
+    .where(
+      and(
+        eq(pastes.id, id),
+        isNull(pastes.deletedAt),
+        or(isNull(pastes.expiresAt), gt(pastes.expiresAt, now)),
+      ),
+    )
+    .limit(1);
+
+  if (result.length === 0) {
+    throw new Error("Paste not found or expired");
+  }
+
+  const paste = result[0];
+
+  const content = decrypt(paste.encryptedContent, paste.iv, paste.authTag);
+
+  if (paste.burnAfterRead) {
+    await db.delete(pastes).where(eq(pastes.id, id));
+  }
+
+  return {
+    content,
+    createdAt: paste.createdAt,
+    expiresAt: paste.expiresAt,
+    burnAfterRead: paste.burnAfterRead,
+  };
+}

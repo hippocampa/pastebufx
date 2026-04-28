@@ -46,7 +46,7 @@ export default function Home() {
                   type="checkbox"
                   class="toggle toggle-sm toggle-primary"
                   name="burnAfterRead"
-                  value="true"
+                  value="false"
                 />
                 <input
                   type="hidden"
