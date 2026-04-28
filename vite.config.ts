@@ -5,8 +5,12 @@ import tailwindcss from "@tailwindcss/vite";
 
 export default defineConfig({
   plugins: [
-    solidStart(),
+    solidStart({
+      server: {
+        preset: "bun",
+      },
+    }),
     tailwindcss(),
-    nitro()
-  ]
+    nitro(),
+  ],
 });
