@@ -9,6 +9,7 @@ services:
     environment:
       - NODE_ENV=production
       - ENCRYPTION_KEY=${ENCRYPTION_KEY}
+      - DB_FILE_NAME=file:/app/data/local.db
     volumes:
       - ./data:/app/data:Z
     restart: unless-stopped

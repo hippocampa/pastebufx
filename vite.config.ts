@@ -4,13 +4,5 @@ import { solidStart } from "@solidjs/start/config";
 import tailwindcss from "@tailwindcss/vite";
 
 export default defineConfig({
-  plugins: [
-    solidStart({
-      server: {
-        preset: "bun",
-      },
-    }),
-    tailwindcss(),
-    nitro(),
-  ],
+  plugins: [solidStart(), tailwindcss(), nitro()],
 });
